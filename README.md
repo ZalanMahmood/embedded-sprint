@@ -1,8 +1,8 @@
 # Embedded Sprint — STM32 BME280 sensor project
 
-Bare-metal firmware for an STM32 NUCLEO-F446RE that reads temperature, pressure, and humidity from a BME280 sensor over I2C and prints the readings over UART once a second, while toggling the on-board LED.
+Firmware for an STM32 NUCLEO-F446RE that reads temperature, pressure, and humidity from a BME280 sensor over I2C and prints the readings over UART once a second, while toggling the on-board LED.
 
-This is the first, simple version of the project: no RTOS, one main loop. A FreeRTOS version of the same project is planned next, and will be documented in this same README when it is built — see [Project status and roadmap](#project-status-and-roadmap).
+The project was built in two versions, in this order: first a simple bare-metal version, one main loop, no RTOS, then the same application running on FreeRTOS, with the sensor reading and the UART printing split into two tasks.
 
 Repository: [github.com/ZalanMahmood/embedded-sprint](https://github.com/ZalanMahmood/embedded-sprint)
 
@@ -45,7 +45,7 @@ I2C1 is configured in STM32CubeMX on PB8 / PB9, not the CubeMX default of PB6 / 
 | CSB | Not connected | Pulled high on the board, which selects I2C mode |
 | SDO | GND | Sets the I2C address to 0x76 |
 
-## How it works
+## How it works — bare-metal version
 
 The BME280 does not output °C directly. It outputs raw counts, and each chip carries its own calibration values. Real readings come from putting the raw counts and the calibration values through the compensation formulas in the datasheet.
 
@@ -57,6 +57,18 @@ The BME280 does not output °C directly. It outputs raw counts, and each chip ca
 
 The application code lives in `main.c`, in the CubeMX `USER CODE` sections, in the project folder `nucleo-blink`.
 
+## How it works — FreeRTOS version
+
+The sensor, the readings, and the UART output stay the same. What changes is the structure: the single main loop is replaced by two tasks, with a queue between them.
+
+- **Sensor task** — reads the BME280 every second, runs the same Bosch compensation, and puts the result in the queue as one `SensorReading` (temperature, pressure, humidity). It toggles LD2 and uses `osDelay`, which lets the scheduler run the other task while it waits.
+- **UART task** — waits on the queue with `osWaitForever`, so it uses no CPU time until a reading arrives, then takes the reading out and prints it over UART.
+- **Queue** — created with `osMessageQueueNew`, holding 5 `SensorReading` items. It is the only link between the two tasks; they never share the reading through a global variable.
+
+FreeRTOS was enabled in STM32CubeMX with interface CMSIS_V2, which is the CMSIS standard layer over FreeRTOS. The HAL timebase was moved to TIM6, because FreeRTOS uses SysTick itself for the scheduler, and the two cannot share the same timer.
+
+After `osKernelStart()`, the scheduler takes over and `main()` does not run again. The tasks run from then on.
+
 ## Tools
 
 | Tool | Version / setting |
@@ -65,6 +77,7 @@ The application code lives in `main.c`, in the CubeMX `USER CODE` sections, in t
 | Build | CMake 4.4.0, Arm GNU Toolchain 14.3.rel1, VS Code |
 | I2C1 | 100 kHz, 7-bit addressing, PB8 / PB9 |
 | USART2 | 115200 baud, 8 data bits, no parity, 1 stop bit (8N1), COM3 |
+| RTOS | FreeRTOS, CMSIS_V2, HAL timebase TIM6 |
 
 ## Build, flash, and run
 
@@ -104,10 +117,26 @@ Room readings at rest were about 27.5 °C, 992.6 hPa, and 17% humidity.
 
 Holding the sensor and breathing on it pushed the readings to about 31 °C and 40% humidity, and they then fell back down. That rise and fall shows the sensor is measuring live changes, not printing fixed numbers.
 
+## Test results — 29 November 2026, FreeRTOS version
+
+```text
+T: 25.74 C  P: 992.99 hPa  H: 33.25 %
+T: 25.74 C  P: 992.99 hPa  H: 33.26 %
+T: 25.73 C  P: 993.03 hPa  H: 33.27 %
+```
+
+The readings are the same format as the bare-metal version, which is the point — the output did not change, only the structure behind it did. Humidity was about 33%, up from 17% on 26 November, after the humidifier had been running.
+
+Because the output looks identical, the FreeRTOS build was checked with a temporary marker: during testing, the UART task printed `FreeRTOS BME280 running` after every 5 readings, then the marker was removed, back to clean readings only. That marker only exists in the FreeRTOS code, so seeing it proved the new program was running, not the old one.
+
+### Sensor-disconnect test — 29 November 2026
+
+Unplugging a sensor wire while the program was running froze the readings at the last good value (`T: 26.70 C  P: 992.41 hPa  H: 38.95 %`), repeated with no error message. Plugging the wire back in properly did not recover the readings — they froze again at a wrong value (`T: 22.85 C  P: 750.69 hPa  H: 72.04 %`). Live readings only returned after pressing the reset button on the board.
+
 ## Notes and limitations
 
 - `%.2f` prints blank with the nano printf library in this build. Values are therefore converted to integer hundredths and printed with `%d.%02d` instead — for example, 2751 is printed as `27.51`.
-- Error handling is basic in this version. A sensor-disconnect test is still to do.
+- Error handling is basic in this version. The sensor-disconnect test above shows the program does not detect a disconnect, does not print an error, and does not recover on its own — it needs a board reset.
 
 ## Skills demonstrated
 
@@ -116,6 +145,7 @@ Holding the sensor and breathing on it pushed the readings to about 31 °C and 4
 - I2C with the STM32 HAL: `HAL_I2C_Mem_Read` and `HAL_I2C_Mem_Write`, device addressing, and register reads
 - Reading a datasheet workflow: calibration registers, control registers, raw data registers, and compensation formulas
 - UART logging and debugging from a serial terminal, and building and flashing with CubeMX, CMake, and the Arm GNU Toolchain
+- FreeRTOS: two tasks, a queue, `osDelay` vs `HAL_Delay`, and the CMSIS_V2 interface, with the HAL timebase moved to TIM6
 - Git and GitHub for the project code and this documentation
 
 ## Project status and roadmap
@@ -127,15 +157,7 @@ This README documents the project in the order it was built.
 | Week 1 — C revision and Git / GitHub set-up | Done |
 | Week 2 — Nucleo bring-up: blink, UART, register GPIO | Done |
 | BME280 — chip ID check and live temperature, pressure, and humidity | Done |
-| Test and document the bare-metal version | This README — sensor-disconnect test still to do |
-| FreeRTOS version | Next |
-
-### Next: the FreeRTOS version
-
-The sensor, readings, and UART output stay the same. What changes is the structure:
-
-- One task reads the BME280
-- One task prints the readings over UART
-- A queue passes the readings between the two tasks
-
-That section will be added here when the FreeRTOS version is working, so the repo shows the progression from a simple bare-metal loop to the same application running on an RTOS.
+| Test and document the bare-metal version | Done — 29 November 2026 |
+| FreeRTOS version | Done — 29 November 2026 |
+| Sensor-disconnect test | Done — 29 November 2026, no recovery without a board reset |
+| Python serial test and KiCad | Next |
