@@ -1,0 +1,27 @@
+# .gitignore for the embedded-sprint repo
+# Save this file as .gitignore in C:\Users\zalan\Documents\embedded-sprint
+# (rename it from gitignore-for-embedded-sprint.txt to .gitignore)
+# It keeps generated build files out of Git, so only source code is uploaded.
+
+# Build output from CMake / the Arm toolchain
+nucleo-blink/build/
+build/
+*.elf
+*.bin
+*.hex
+*.map
+*.o
+*.d
+*.a
+
+# CMake cache and generated files
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Makefile
+*.ninja
+.ninja_deps
+.ninja_log
+
+# VS Code workspace settings (optional, keep out of the repo)
+.vscode/
