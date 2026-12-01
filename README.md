@@ -78,6 +78,7 @@ After `osKernelStart()`, the scheduler takes over and `main()` does not run agai
 | I2C1 | 100 kHz, 7-bit addressing, PB8 / PB9 |
 | USART2 | 115200 baud, 8 data bits, no parity, 1 stop bit (8N1), COM3 |
 | RTOS | FreeRTOS, CMSIS_V2, HAL timebase TIM6 |
+| Python | Python 3.15.2, pyserial 3.5, for the serial test |
 
 ## Build, flash, and run
 
@@ -133,6 +134,25 @@ Because the output looks identical, the FreeRTOS build was checked with a tempor
 
 Unplugging a sensor wire while the program was running froze the readings at the last good value (`T: 26.70 C  P: 992.41 hPa  H: 38.95 %`), repeated with no error message. Plugging the wire back in properly did not recover the readings — they froze again at a wrong value (`T: 22.85 C  P: 750.69 hPa  H: 72.04 %`). Live readings only returned after pressing the reset button on the board.
 
+## Python serial test — 1 December 2026
+
+A small Python script, `serial_test.py` in the repository root, checks the readings automatically instead of reading them by eye. It opens COM3 at 115200 baud, reads 10 lines, pulls the temperature, pressure, and humidity numbers out of each line, and checks them against sensible ranges: temperature 15–35 °C, pressure 900–1050 hPa, humidity 0–100%. Each line gets PASS or FAIL, the script prints a summary at the end, and saves the results to `test_results.txt`.
+
+```powershell
+pip install pyserial
+python serial_test.py
+```
+
+```text
+T: 24.75 C  P: 1005.95 hPa  H: 26.04 % PASS
+T: 24.76 C  P: 1006.02 hPa  H: 26.04 % PASS
+T: 24.75 C  P: 1005.98 hPa  H: 26.05 % PASS
+Done
+10 passed, 0 failed
+```
+
+Test run on 1 December 2026: 10 passed, 0 failed. Temperature about 24.75 °C, pressure about 1006 hPa, humidity about 26%.
+
 ## Notes and limitations
 
 - `%.2f` prints blank with the nano printf library in this build. Values are therefore converted to integer hundredths and printed with `%d.%02d` instead — for example, 2751 is printed as `27.51`.
@@ -146,6 +166,7 @@ Unplugging a sensor wire while the program was running froze the readings at the
 - Reading a datasheet workflow: calibration registers, control registers, raw data registers, and compensation formulas
 - UART logging and debugging from a serial terminal, and building and flashing with CubeMX, CMake, and the Arm GNU Toolchain
 - FreeRTOS: two tasks, a queue, `osDelay` vs `HAL_Delay`, and the CMSIS_V2 interface, with the HAL timebase moved to TIM6
+- Python serial testing: reading COM3 with pyserial, parsing the readings, and checking them against ranges with a PASS/FAIL summary
 - Git and GitHub for the project code and this documentation
 
 ## Project status and roadmap
@@ -160,4 +181,5 @@ This README documents the project in the order it was built.
 | Test and document the bare-metal version | Done — 29 November 2026 |
 | FreeRTOS version | Done — 29 November 2026 |
 | Sensor-disconnect test | Done — 29 November 2026, no recovery without a board reset |
-| Python serial test and KiCad | Next |
+| Python serial test | Done — 1 December 2026, 10 passed, 0 failed |
+| KiCad | Next |
