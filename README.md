@@ -55,7 +55,7 @@ The BME280 does not output °C directly. It outputs raw counts, and each chip ca
 4. **Main loop** — read 8 raw bytes from register `0xF7`, split them into the pressure, temperature, and humidity raw values, run the three Bosch float compensation functions, print the result over UART, and toggle the LED.
 5. **LED** — driven directly through the GPIO register, not the HAL toggle function: `GPIOA->BSRR = (1u << 5)` turns LD2 on and `GPIOA->BSRR = (1u << 21)` turns it off, 500 ms each.
 
-The application code lives in `main.c`, in the CubeMX `USER CODE` sections, in the project folder `nucleo-blink`.
+The bare-metal code is in the project folder `nucleo-blink-baremetal`, in `main.c`, in the CubeMX `USER CODE` sections. The FreeRTOS code is in `nucleo-blink`. Both build with exit code 0. The bare-metal build uses RAM 3,432 B and FLASH 21,448 B, against RAM 21,056 B and FLASH 33,212 B for the FreeRTOS build.
 
 ## How it works — FreeRTOS version
 
@@ -69,11 +69,13 @@ FreeRTOS was enabled in STM32CubeMX with interface CMSIS_V2, which is the CMSIS 
 
 After `osKernelStart()`, the scheduler takes over and `main()` does not run again. The tasks run from then on.
 
+The FreeRTOS code is in the project folder `nucleo-blink`.
+
 ## Tools
 
 | Tool | Version / setting |
 | --- | --- |
-| STM32CubeMX | 6.19.0, project `nucleo-blink`, CMake toolchain |
+| STM32CubeMX | 6.19.0, projects `nucleo-blink` and `nucleo-blink-baremetal`, CMake toolchain |
 | Build | CMake 4.4.0, Arm GNU Toolchain 14.3.rel1, VS Code |
 | I2C1 | 100 kHz, 7-bit addressing, PB8 / PB9 |
 | USART2 | 115200 baud, 8 data bits, no parity, 1 stop bit (8N1), COM3 |
@@ -100,6 +102,8 @@ $port = New-Object System.IO.Ports.SerialPort COM3,115200,None,8,One
 $port.Open()
 while ($true) { if ($port.BytesToRead -gt 0) { Write-Host -NoNewline $port.ReadExisting() } Start-Sleep -Milliseconds 100 }
 ```
+
+The bare-metal version builds and flashes the same way from `nucleo-blink-baremetal`, with the same output format on COM3.
 
 ## Test results — 26 November 2026
 
@@ -186,11 +190,12 @@ This README documents the project in the order it was built.
 
 | Stage | Status |
 | --- | --- |
-| Week 1 — C revision and Git / GitHub set-up | Done |
-| Week 2 — Nucleo bring-up: blink, UART, register GPIO | Done |
+| C revision and Git / GitHub set-up | Done |
+| Nucleo bring-up: blink, UART, register GPIO | Done |
 | BME280 — chip ID check and live temperature, pressure, and humidity | Done |
 | Test and document the bare-metal version | Done — 29 November 2026 |
 | FreeRTOS version | Done — 29 November 2026 |
 | Sensor-disconnect test | Done — 29 November 2026, no recovery without a board reset |
 | Python serial test | Done — 1 December 2026, 10 passed, 0 failed |
 | KiCad | Done — 3 December 2026, 35 x 22.5 mm, DRC clean |
+| Bare-metal folder | Done — 3 December 2026, builds clean, RAM 3,432 B, FLASH 21,448 B |
