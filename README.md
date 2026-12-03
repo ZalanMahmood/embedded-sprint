@@ -153,6 +153,17 @@ Done
 
 Test run on 1 December 2026: 10 passed, 0 failed. Temperature about 24.75 °C, pressure about 1006 hPa, humidity about 26%.
 
+## KiCad carrier board
+
+KiCad 10.0.8 project `bme280-carrier`, a carrier board for the HW-611 BME280 module.
+
+- 6-pin socket for the HW-611 module, 4-pin header to the Nucleo (3.3 V, GND, SCL, SDA)
+- 100 nF decoupling capacitor across 3.3 V and GND, 4.7 kΩ pull-up resistors on SCL and SDA
+- SDO to GND for I2C address 0x76, CSB to 3.3 V for I2C mode
+- Board 35 x 22.5 mm, 2-layer
+- Schematic ERC 0 errors, PCB DRC 0 violations, 0 unconnected, 0 errors, 0 warnings
+- SCL and SDA routed as parallel tracks on F.Cu, +3V3 from J1 pin 1 to pin 5 run on B.Cu to go under the GND track
+
 ## Notes and limitations
 
 - `%.2f` prints blank with the nano printf library in this build. Values are therefore converted to integer hundredths and printed with `%d.%02d` instead — for example, 2751 is printed as `27.51`.
@@ -182,4 +193,4 @@ This README documents the project in the order it was built.
 | FreeRTOS version | Done — 29 November 2026 |
 | Sensor-disconnect test | Done — 29 November 2026, no recovery without a board reset |
 | Python serial test | Done — 1 December 2026, 10 passed, 0 failed |
-| KiCad | Next |
+| KiCad | Done — 3 December 2026, 35 x 22.5 mm, DRC clean |
