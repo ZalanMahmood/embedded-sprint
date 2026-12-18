@@ -215,4 +215,4 @@ Two-layer carrier PCB designed in KiCad for the STM32 NUCLEO-F446RE and BME280 s
 
 ![KiCad carrier PCB schematic](docs/images/schematic.png)
 
-Components: J1 1x06 socket to the Nucleo, J2 1x04 pin header to the BME280, R1 and R2 4.7 kΩ I2C pull-ups, C1 100 nF decoupling capacitor.
+Components: J1 1x06 socket for the HW-611 BME280 module, J2 1x04 pin header to the Nucleo, R1 and R2 4.7 kΩ I2C pull-ups, C1 100 nF decoupling capacitor.
