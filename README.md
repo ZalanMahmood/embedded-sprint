@@ -199,3 +199,20 @@ This README documents the project in the order it was built.
 | Python serial test | Done — 1 December 2026, 10 passed, 0 failed |
 | KiCad | Done — 3 December 2026, 35 x 22.5 mm, DRC clean |
 | Bare-metal folder | Done — 3 December 2026, builds clean, RAM 3,432 B, FLASH 21,448 B |
+
+## KiCad Carrier PCB
+
+Two-layer carrier PCB designed in KiCad for the STM32 NUCLEO-F446RE and BME280 sensor system. The board provides the I2C connection between the Nucleo and the BME280, with 4.7 kΩ pull-up resistors on SCL and SDA and a 100 nF decoupling capacitor on the 3.3 V supply. Schematic ERC and PCB DRC checks passed with 0 errors.
+
+### Board, 3D view
+![KiCad carrier PCB, 3D top view](docs/images/board-3d.png)
+
+### PCB layout
+
+![KiCad carrier PCB layout](docs/images/pcb-layout.png)
+
+### Schematic
+
+![KiCad carrier PCB schematic](docs/images/schematic.png)
+
+Components: J1 1x06 socket to the Nucleo, J2 1x04 pin header to the BME280, R1 and R2 4.7 kΩ I2C pull-ups, C1 100 nF decoupling capacitor.
